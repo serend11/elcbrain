@@ -1,0 +1,70 @@
+{
+ "schema_version": 4,
+ "file": "o_gauge_v4.onnx",
+ "sha256": "816eaeb21ae7e3f23df71c02d48adf0759a1deea10d557d8152e338d902759fb",
+ "params": 49601,
+ "z_dim": 128,
+ "m_slots": 16,
+ "d_slot": 64,
+ "d_token": 32,
+ "ca_dim": 64,
+ "rt_dim": 6,
+ "inputs": [
+  {
+   "name": "S",
+   "shape": [
+    2,
+    16,
+    64
+   ],
+   "dtype": "float32"
+  },
+  {
+   "name": "dS",
+   "shape": [
+    2,
+    16,
+    64
+   ],
+   "dtype": "float32"
+  },
+  {
+   "name": "c_a",
+   "shape": [
+    2,
+    64
+   ],
+   "dtype": "float32"
+  }
+ ],
+ "outputs": [
+  {
+   "name": "p_agent",
+   "shape": [
+    2,
+    16
+   ],
+   "dtype": "float32"
+  }
+ ],
+ "epoch_id": "v7b-p2swap4",
+ "encoder_impl": "o_gauge_v4",
+ "train_manifest_hash": "",
+ "provenance_summary": {
+  "self_exp": 1.0
+ },
+ "contract_pending": false,
+ "known_gaps": {
+  "runtime": "WorkBuddy 四 ONNX 校验器已扩展（trace_runtime.v4_validate，含 kappa/shat_mode/horizon 必填）；2026-12-16 由 training/trace/release_v7b 装入 models/"
+ },
+ "int8": "o_gauge_v4.int8.onnx",
+ "kappa": 0.65,
+ "shat_mode": "roll",
+ "horizon": 32,
+ "runtime_params_source": {
+  "kappa": "calibrate_delta_kappa_v4.py 独立校准流：training/trace/runs_v7b/delta_kappa_calibration.json",
+  "shat_mode": "契约 §6：训练/P1b/eval/运行时必须同一协议",
+  "horizon": "离线 t/L 的 L（build_rt_v4 的 expose=t/L），非前滚步数",
+  "note": "换 champion 或 κ 变了必须同步这三项；运行时读 manifest，不读代码常量"
+ }
+}

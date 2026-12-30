@@ -1,0 +1,25 @@
+[Unit]
+Description=Trade journal web server (交易复盘 · 服务器版)
+After=network.target
+
+[Service]
+Type=simple
+# 部署位置：/opt/trade-journal/web（本地构建后的 standalone + .next + public）
+# 本机构建：cd trade-journal/desktop && env -u NODE_OPTIONS ./build.sh
+#   产物里 apps/web 的 standalone 目录整体拷贝到服务器 /opt/trade-journal/web
+# 访问方式（2026-11-25 用户定）：手机/电脑浏览器直访 http://<服务器IP>:3000
+# 安全建议（应用无鉴权，三选一）：
+#   ① 阿里云安全组只放行你自己的出口 IP（最简单）
+#   ② 端口改成一个长随机端口（如 38764），安全组放行该端口
+#   ③ 前面加 nginx + basic auth（要账号密码时再上）
+WorkingDirectory=/opt/trade-journal/web
+ExecStart=/usr/bin/node /opt/trade-journal/web/server.js
+Environment=PORT=3000
+Environment=HOSTNAME=0.0.0.0
+Restart=always
+RestartSec=10
+StandardOutput=append:/home/ubuntu/journal-web.log
+StandardError=append:/home/ubuntu/journal-web.err
+
+[Install]
+WantedBy=multi-user.target

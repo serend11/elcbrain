@@ -1,0 +1,247 @@
+"""v281：状态级检索指标与残差读出的口径护栏（2026-12-05）。
+
+两件事各一组：
+1. `bench_trace_shadow_multi` 的状态级 top1 —— 小状态空间世界（hanoi 92% 重复）
+   按索引判 top1 会把「预测到重复副本」记成 miss；状态级口径必须把同状态算命中。
+   同时钉住索引口径的行为（它仍是主字段，不能被悄悄改掉）。
+2. `latent_readout` 的深读出作用对象 —— 必须是 W 的 next（动作条件化），
+   不能退回状态 z。z→z_next 的线性映射永远打不过 next 本身（实测 cos 0.84 vs 0.96）。
+
+注意：`bench_trace_shadow_multi` 在 PYTHONHASHSEED≠0 时会 os.execv 重跑自己，
+所以本文件也按同一模式先固定种子再导入它（脚本式测试，不用 pytest 收集）。
+
+运行：training/.venv311/bin/python tests/test_v281_shadow_state_metric.py
+"""
+from __future__ import annotations
+
+import os
+import pathlib
+import sys
+
+if os.environ.get("PYTHONHASHSEED") != "0":
+    os.environ["PYTHONHASHSEED"] = "0"
+    os.execv(sys.executable, [sys.executable] + sys.argv)
+
+import numpy as np
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "core"))
+sys.path.insert(0, str(ROOT / "tests"))
+
+import bench_trace_shadow_multi as B          # noqa: E402
+from mk import deep_consolidate as dc         # noqa: E402
+from mk import latent_readout as LR           # noqa: E402
+from mk import param_consolidate as pcon      # noqa: E402
+from mk.kernel import MiniKernel              # noqa: E402
+# 四 ONNX 已进 models/（2026-12-16）：本套件测 64d 旧读出/影子口径，
+# 显式把 v4 bundle 目录指到不存在处，保持原口径（不是削弱断言）。
+from mk import trace_runtime as _tr            # noqa: E402
+_tr.V4_DIR = ROOT / 'tests' / 'fixtures' / '__legacy_no_v4__'
+
+
+
+def _slots(player_x: float) -> tuple[np.ndarray, np.ndarray]:
+    s = np.zeros((12, 13), dtype=np.float32)
+    m = np.zeros(12, dtype=np.float32)
+    s[0, 0] = 1.0                     # agent 类型
+    s[0, 10] = player_x / 6.0
+    s[0, 11] = 0.5
+    m[0] = 1.0
+    return s, m
+
+
+def t_state_sig_equal_for_same_state():
+    s, m = _slots(2.0)
+    assert B.state_sig(s, m) == B.state_sig(s.copy(), m.copy())
+
+
+def t_state_sig_differs_when_position_changes():
+    s1, m1 = _slots(2.0)
+    s2, m2 = _slots(3.0)
+    assert B.state_sig(s1, m1) != B.state_sig(s2, m2)
+
+
+def _duplicate_batch():
+    """索引 0/1 是**同一状态**的重复副本（latent 略不同，argmax 只挑得到 1）。"""
+    z2 = np.array([[1.0, 0.0], [1.0, 0.1], [0.0, 1.0]], dtype=np.float32)
+    # 第 0 条的预测带 0.2 分量 → 最近邻是索引 1（同状态的重复副本）：
+    # 索引口径 miss，状态级 hit。第 1/2 条指向自己：两种口径都 hit。
+    pred = np.array([[1.0, 0.2], [1.0, 0.1], [0.0, 1.0]], dtype=np.float32)
+    s0, m0 = _slots(2.0)
+    s1, m1 = _slots(2.0)
+    s2, m2 = _slots(4.0)
+    sigs = [B.state_sig(s0, m0), B.state_sig(s1, m1), B.state_sig(s2, m2)]
+    return pred, z2, sigs
+
+
+def t_index_top1_counts_duplicate_as_miss():
+    pred, z2, _ = _duplicate_batch()
+    hits = B._top1_hits(pred, z2)
+    assert hits.tolist() == [False, True, True], hits.tolist()
+
+
+def t_state_top1_counts_duplicate_as_hit():
+    pred, z2, sigs = _duplicate_batch()
+    hits = B._top1_hits_state(pred, z2, sigs)
+    assert hits.tolist() == [True, True, True], hits.tolist()
+
+
+def _record_W(k, W: np.ndarray, ver: int = 1) -> None:
+    pcon._ensure(k)
+    pcon._record(k, dc.NAME, ver,
+                 {"W": np.round(W, 5).tolist(), "n": 1},
+                 ["r1"], "sha",
+                 {"anchor_before": 1.0, "anchor_after": 1.0},
+                 None, False)
+
+
+def _record_W_map(k, wmap: dict, ver: int = 1) -> None:
+    pcon._ensure(k)
+    pcon._record(k, dc.NAME, ver,
+                 {"W": {w: np.round(m, 5).tolist() for w, m in wmap.items()},
+                  "n": {w: 1 for w in wmap}},
+                 ["r1"], "sha",
+                 {"anchor_before": 1.0, "anchor_after": 1.0},
+                 None, False)
+
+
+def t_deep_readout_per_world_bucket():
+    """分桶读出：只在自己的世界生效，不跨世界复用。"""
+    k = MiniKernel(":memory:")
+    Wd = np.full((dc.ZDIM, dc.ZDIM), 0.01, dtype=np.float32)
+    _record_W_map(k, {"dungeon": Wd})
+    got, ver = LR.deep_readout(k, "dungeon")
+    assert got is not None and np.allclose(got, Wd, atol=1e-6), ver
+    miss, _ = LR.deep_readout(k, "sokoban")
+    assert miss is None, miss
+    # read() 按 dec.world 选桶：sokoban 没有桶 → 不修正
+    k.kv_set("deep_consolidate.apply", "1")
+    ro = LR.read(k, {"world": "sokoban",
+                     "next": np.ones((1, dc.ZDIM), np.float32),
+                     "z": np.zeros((1, dc.ZDIM), np.float32)})
+    assert ro["changed"] is False and ro["why"] == "no_active_version", ro
+    k.close()
+
+
+def t_deep_readout_applies_to_next_not_z():
+    """深读出必须作用在 next 上：z 与 next 不同，结果只跟 next 走。"""
+    k = MiniKernel(":memory:")
+    W = np.full((dc.ZDIM, dc.ZDIM), 0.01, dtype=np.float32)
+    _record_W(k, W)
+    k.kv_set("deep_consolidate.apply", "1")
+    nxt = np.ones((1, dc.ZDIM), dtype=np.float32)
+    dec = {"next": nxt, "z": np.zeros((1, dc.ZDIM), dtype=np.float32)}
+    ro = LR.read(k, dec)
+    assert ro["changed"] is True
+    expect = nxt.reshape(-1) + nxt.reshape(-1) @ W
+    assert np.allclose(ro["next"], expect, atol=1e-6), ro["next"][:3]
+    k.close()
+
+
+def t_deep_readout_no_version_reports_why():
+    k = MiniKernel(":memory:")
+    k.kv_set("deep_consolidate.apply", "1")
+    dec = {"next": np.ones((1, dc.ZDIM), np.float32),
+           "z": np.zeros((1, dc.ZDIM), np.float32)}
+    ro = LR.read(k, dec)
+    assert ro["changed"] is False
+    assert ro["why"] == "no_active_version", ro
+    k.close()
+
+
+def t_sokoban_encoder_matches_training_projection():
+    """运行时 sokoban 编码必须与训练投影逐位同源（否则 W 在这个世界是死的）。"""
+    from mk import trace_adapter as TA
+    sys.path.insert(0, str(ROOT / "training/trace/scripts"))
+    import world_projection as PROJ
+
+    st = {"player": [2, 3], "walls": [[0, 0], [5, 5]],
+          "boxes": [[2, 2]], "targets": [[4, 4], [7, 7]]}
+    got = TA.ents_sokoban(st)
+    want = PROJ.ents_sokoban(st)
+    assert ([tuple(map(float, e)) for e in got]
+            == [tuple(map(float, e)) for e in want]), (got, want)
+    enc = TA.encode_sokoban(st, sem=None, aid="sk_move:u", affordances=[])
+    # 2026-12-06 v289：器官不认世界（encode 输出 gid=-1，GID 映射表仍保留）
+    assert int(enc["gid"][0]) == -1 and TA.GID["sokoban"] == 5
+    assert int(enc["sz"][0]) == TA.SIZE["sokoban"] == 6
+    assert enc["s"].shape == (1, TA.MAX_ENT, TA.FEAT)
+
+
+def t_predictor_accepts_sokoban_state():
+    from mk.predictor import OnnxPredictor
+    p = OnnxPredictor()
+    assert p.applicable(state={"boxes": [], "player": [0, 0]}, world="sokoban")
+    # 能力制（v289）：applicable 只判「非空 dict 状态 + supports(world)」
+    assert not p.applicable(state={}, world="sokoban")
+
+
+def t_shadow_settle_writes_non_dungeon():
+    """非 dungeon 世界也要落影子行：夜班否则只能看见 dungeon。"""
+    from mk import game_loop as GL
+    from mk.worlds import sokoban as SK
+
+    k = MiniKernel(":memory:")
+    k.kv_set("trace.predict", "1")
+    SK._save(k, SK._new_state(k))
+    st0 = SK._load(k)
+    aid = SK.affordances(k)[0]["id"]
+    r = SK.apply(k, aid)
+    st1 = SK._load(k)
+    GL._shadow_settle(k, "sokoban", SK, st0, st1, aid, r)
+    row = k.db.execute(
+        "SELECT count(*) n FROM shadow_prediction WHERE source='w'").fetchone()
+    assert int(row["n"] or 0) >= 1, row["n"]
+    k.close()
+
+
+def t_farm_encoder_and_semantics():
+    """未见世界 farm：动作语义四类齐、gid=-1、编码可逆（夜班分桶前提）。"""
+    from mk import trace_adapter as TA
+    from mk.worlds import farm
+
+    sem = {a: farm.semantics(a) for a in
+           ("sow:field", "tend:field", "reap:field", "rest:shade")}
+    assert (sem["sow:field"].effect, sem["sow:field"].selector) == ("place", "cell")
+    assert (sem["tend:field"].effect, sem["tend:field"].selector) == ("toggle", "cell")
+    assert (sem["reap:field"].effect, sem["reap:field"].selector) == ("remove", "cell")
+    assert (sem["rest:shade"].effect, sem["rest:shade"].selector) == ("none", "none")
+
+    st = farm._default_state()
+    st.update({"stage": 3, "watered": True, "balance": 47.95})
+    enc = TA.encode(st, "reap:field", world="farm", sem=sem["reap:field"],
+                    affordances=farm.affordances(None))
+    assert int(enc["gid"][0]) == -1                 # 训练集里没有 farm
+    assert int(enc["sz"][0]) == TA.WINDOW == 7
+    assert int(enc["stats"]["n_kept"]) == 2
+    slots = TA.decode_slots(enc["s"], enc["m"])
+    # 槽位必须能逐位回读（夜班读出的输入就是它）
+    assert sorted(slots) == sorted([list(map(int, e)) for e in TA.ents_farm(st)])
+
+
+def t_predictor_accepts_farm_state():
+    from mk.predictor import OnnxPredictor
+    p = OnnxPredictor()
+    assert p.applicable(state={"stage": 1, "balance": 50.0}, world="farm")
+    # 能力制（v289）：applicable 只判「非空 dict 状态 + supports(world)」
+    assert not p.applicable(state={}, world="farm")
+    assert not p.applicable(state={"stage": 1, "balance": 50.0}, world="nope")
+
+
+def main() -> int:
+    fns = [v for k, v in sorted(globals().items())
+           if k.startswith("t_") and callable(v)]
+    bad = 0
+    for fn in fns:
+        try:
+            fn()
+            print("PASS", fn.__name__)
+        except Exception as e:                          # noqa: BLE001
+            bad += 1
+            print("FAIL", fn.__name__, f"{type(e).__name__}: {e}")
+    print(f"{len(fns) - bad} passed, {bad} failed")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

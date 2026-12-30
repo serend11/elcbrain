@@ -1,0 +1,58 @@
+{
+ "schema_version": 4,
+ "file": "o_gauge_v4.onnx",
+ "sha256": "48b2a5a3ffa8ecd76dc23889c0e0f4f1595fb2437dd75b93ca6d6c1c2b789e77",
+ "params": 195,
+ "z_dim": 128,
+ "m_slots": 16,
+ "d_slot": 64,
+ "d_token": 32,
+ "ca_dim": 64,
+ "rt_dim": 6,
+ "inputs": [
+  {
+   "name": "S",
+   "shape": [
+    2,
+    16,
+    64
+   ],
+   "dtype": "float32"
+  },
+  {
+   "name": "dS",
+   "shape": [
+    2,
+    16,
+    64
+   ],
+   "dtype": "float32"
+  },
+  {
+   "name": "c_a",
+   "shape": [
+    2,
+    64
+   ],
+   "dtype": "float32"
+  }
+ ],
+ "outputs": [
+  {
+   "name": "p_agent",
+   "shape": [
+    2,
+    16
+   ],
+   "dtype": "float32"
+  }
+ ],
+ "epoch_id": "fixture-v4tiny",
+ "encoder_impl": "o_gauge_v4",
+ "train_manifest_hash": "",
+ "contract_pending": false,
+ "int8": "",
+ "kappa": 0.65,
+ "shat_mode": "roll",
+ "horizon": 32
+}

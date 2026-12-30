@@ -1,0 +1,18 @@
+[Unit]
+Description=Electron person resident (trading + goal ticks)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=<BRAIN_HOME>/core
+ExecStart=/usr/bin/python3.11 -m mk.resident --db <BRAIN_HOME>/core/memory.db --tick 60 --max-minutes 43200
+Environment=MK_MMAP_MB=256
+Restart=always
+RestartSec=10
+# 熔断后重启由 systemd 接管：进程退出 10 秒后拉起
+StandardOutput=append:<BRAIN_HOME>/resident.log
+StandardError=append:<BRAIN_HOME>/resident.err
+
+[Install]
+WantedBy=multi-user.target

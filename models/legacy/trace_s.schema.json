@@ -1,0 +1,113 @@
+{
+  "schema": "trace_s_schema/v1",
+  "model": "trace_s.onnx",
+  "forward": "S(s,m,a,avail,persp,gate,sz) → verb/conf/eff/z/raw/arg/progress",
+  "inputs": {
+    "s": {
+      "shape": [
+        "batch",
+        12,
+        15
+      ],
+      "dtype": "float32",
+      "note": "与 W 同一实体编码；坐标/MAXC、属性/8"
+    },
+    "m": {
+      "shape": [
+        "batch",
+        12
+      ],
+      "dtype": "float32"
+    },
+    "a": {
+      "shape": [
+        "batch",
+        3
+      ],
+      "dtype": "int64",
+      "note": "[verb, arg, arg2]，verb 走 ACTIONS 下标"
+    },
+    "avail": {
+      "shape": [
+        "batch",
+        9
+      ],
+      "dtype": "float32",
+      "note": "当前可用 ACTIONS 掩码（不是全 0）"
+    },
+    "persp": {
+      "shape": [
+        "batch"
+      ],
+      "dtype": "int64",
+      "note": "0=self"
+    },
+    "gate": {
+      "shape": [
+        "batch",
+        1
+      ],
+      "dtype": "float32"
+    },
+    "sz": {
+      "shape": [
+        "batch"
+      ],
+      "dtype": "int64",
+      "note": "世界格数"
+    }
+  },
+  "outputs": {
+    "verb": {
+      "shape": [
+        "batch",
+        9
+      ],
+      "dtype": "float32",
+      "note": "动作 logits"
+    },
+    "conf": {
+      "shape": [
+        "batch"
+      ],
+      "dtype": "float32",
+      "note": "success logit；p_success=sigmoid(conf)"
+    },
+    "eff": {
+      "shape": [
+        "batch"
+      ],
+      "dtype": "float32",
+      "note": "effect logit"
+    },
+    "z": {
+      "shape": [
+        "batch",
+        64
+      ],
+      "dtype": "float32"
+    },
+    "raw": {
+      "shape": [
+        "batch",
+        9
+      ],
+      "dtype": "float32",
+      "note": "未掩码 verb"
+    },
+    "arg": {
+      "shape": [
+        "batch",
+        9
+      ],
+      "dtype": "float32"
+    },
+    "progress": {
+      "shape": [
+        "batch",
+        6
+      ],
+      "dtype": "float32"
+    }
+  }
+}

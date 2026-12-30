@@ -1,0 +1,317 @@
+{
+  "schema": "trace_w_schema/v1",
+  "model": "trace_w_w79.onnx",
+  "train_meta": {
+    "gate_floor": 1.0,
+    "apos_scale": 1.0
+  },
+  "forward": "W.forward(s, m, sem) → 定序 tuple（见 outputs）；动态维度只有 batch",
+  "inputs": {
+    "s": {
+      "shape": [
+        "batch",
+        12,
+        15
+      ],
+      "dtype": "float32",
+      "note": "前 10 列 one-hot 类型；坐标已除 MAXC；后 3 列属性/ATTR_SCALE"
+    },
+    "m": {
+      "shape": [
+        "batch",
+        12
+      ],
+      "dtype": "float32",
+      "note": "槽位掩码 1/0"
+    },
+    "g": {
+      "shape": [
+        "batch",
+        3,
+        15,
+        15
+      ],
+      "dtype": "float32",
+      "note": "全分辨率视网膜（训练同源）：通道 0 占用、1 己方类型/属性、2 对方；缺省时用 encode(s,m) 的槽位回退（仅 ≤12 实体时无损）"
+    },
+    "gid": {
+      "shape": [
+        "batch"
+      ],
+      "dtype": "int64",
+      "note": "世界条件下标（训练数据的 GIDS）；未见世界/条件 dropout 传 -1 → 零平面"
+    },
+    "eff": {
+      "shape": [
+        "batch"
+      ],
+      "dtype": "int64",
+      "note": "EFFECTS 下标 0..6"
+    },
+    "sel": {
+      "shape": [
+        "batch"
+      ],
+      "dtype": "int64",
+      "note": "SELECTORS 下标 0..5"
+    },
+    "arg": {
+      "shape": [
+        "batch"
+      ],
+      "dtype": "int64",
+      "note": "0..8；translate 时 arg%4 是 DIRS 下标"
+    },
+    "avail": {
+      "shape": [
+        "batch",
+        9
+      ],
+      "dtype": "float32",
+      "note": "可选动作掩码（cell2 用）"
+    },
+    "sz": {
+      "shape": [
+        "batch"
+      ],
+      "dtype": "int64",
+      "note": "每个样本的网格边长（格子数，1..15）；位移按世界网格计，坐标上界 sz-1"
+    }
+  },
+  "not_inputs": {},
+  "outputs": {
+    "type": {
+      "shape": [
+        "batch",
+        12,
+        11
+      ],
+      "dtype": "float32",
+      "note": "logits；末位是 EMPTY（仅解码端）"
+    },
+    "dx": {
+      "shape": [
+        "batch",
+        12,
+        29
+      ],
+      "dtype": "float32",
+      "note": "位移 logits：argmax - DX_OFF(14) = dx（格）"
+    },
+    "dy": {
+      "shape": [
+        "batch",
+        12,
+        29
+      ],
+      "dtype": "float32",
+      "note": "位移 logits：argmax - DX_OFF(14) = dy（格）"
+    },
+    "attr": {
+      "shape": [
+        "batch",
+        12,
+        3
+      ],
+      "dtype": "float32",
+      "note": "0..8 连续值"
+    },
+    "agate": {
+      "shape": [
+        "batch",
+        12
+      ],
+      "dtype": "float32",
+      "note": "属性改写门，默认≈0.02"
+    },
+    "rew": {
+      "shape": [
+        "batch"
+      ],
+      "dtype": "float32"
+    },
+    "done": {
+      "shape": [
+        "batch"
+      ],
+      "dtype": "float32",
+      "note": "logit，需要 sigmoid"
+    },
+    "next": {
+      "shape": [
+        "batch",
+        64
+      ],
+      "dtype": "float32",
+      "note": "z_{t+1}"
+    },
+    "z": {
+      "shape": [
+        "batch",
+        64
+      ],
+      "dtype": "float32",
+      "note": "z_t"
+    },
+    "gate": {
+      "shape": [
+        "batch"
+      ],
+      "dtype": "float32"
+    },
+    "ptr": {
+      "shape": [
+        "batch",
+        13
+      ],
+      "dtype": "float32",
+      "note": "目标指针，末位是 none"
+    },
+    "anc": {
+      "shape": [
+        "batch",
+        13
+      ],
+      "dtype": "float32",
+      "note": "锚点指针，末位是 none"
+    },
+    "cell": {
+      "shape": [
+        "batch",
+        9
+      ],
+      "dtype": "float32"
+    },
+    "cell2": {
+      "shape": [
+        "batch",
+        10
+      ],
+      "dtype": "float32"
+    },
+    "spatial": {
+      "shape": [
+        "batch",
+        15,
+        15
+      ],
+      "dtype": "float32",
+      "note": "下一拍占用 logits（新格/落点）；运行时用 g 的空位掩码后取 argmax"
+    }
+  },
+  "constants": {
+    "TYPES": [
+      "agent",
+      "wall",
+      "goal",
+      "box",
+      "coin",
+      "piece",
+      "disk",
+      "peg",
+      "switch",
+      "tile"
+    ],
+    "TYPE_ID": {
+      "agent": 0,
+      "wall": 1,
+      "goal": 2,
+      "box": 3,
+      "coin": 4,
+      "piece": 5,
+      "disk": 6,
+      "peg": 7,
+      "switch": 8,
+      "tile": 9
+    },
+    "EMPTY": 10,
+    "ACTIONS": [
+      "move",
+      "push",
+      "place",
+      "remove",
+      "toggle",
+      "jump",
+      "slide",
+      "wait",
+      "swap"
+    ],
+    "ACTION_ID": {
+      "move": 0,
+      "push": 1,
+      "place": 2,
+      "remove": 3,
+      "toggle": 4,
+      "jump": 5,
+      "slide": 6,
+      "wait": 7,
+      "swap": 8
+    },
+    "EFFECTS": [
+      "none",
+      "translate",
+      "swap",
+      "toggle",
+      "remove",
+      "place",
+      "stack"
+    ],
+    "EFFECT_ID": {
+      "none": 0,
+      "translate": 1,
+      "swap": 2,
+      "toggle": 3,
+      "remove": 4,
+      "place": 5,
+      "stack": 6
+    },
+    "SELECTORS": [
+      "none",
+      "agent",
+      "dir",
+      "coord",
+      "cell",
+      "attr_any"
+    ],
+    "SELECTOR_ID": {
+      "none": 0,
+      "agent": 1,
+      "dir": 2,
+      "coord": 3,
+      "cell": 4,
+      "attr_any": 5
+    },
+    "DIRS": [
+      [
+        0,
+        -1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        -1,
+        0
+      ]
+    ],
+    "MAXC": 6.0,
+    "MAX_ENT": 12,
+    "N_ATTR": 3,
+    "ATTR_SCALE": 8.0,
+    "FEAT": 15,
+    "SZ_MAX": 15,
+    "DX_CLASSES": 29,
+    "DX_OFF": 14
+  },
+  "preprocess": [
+    "实体按 core.world.schema.canon 排序后填前 MAX_ENT 槽，其余置 0 且 m=0",
+    "坐标 x/MAXC、y/MAXC；属性 a/ATTR_SCALE",
+    "动作语义必须由环境声明；缺声明时 eff=none, sel=none（W 会退化成瞎猜）",
+    "sz = 该样本的世界网格边长（7×7 裁剪 → 7）；解码时 dx/dy 的 argmax 减 DX_OFF"
+  ]
+}

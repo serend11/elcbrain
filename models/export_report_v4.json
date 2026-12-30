@@ -1,0 +1,61 @@
+{
+ "epoch_id": "e16-vreg-gauss-p2rel-20261217",
+ "ckpt": "/mnt/workspace/v4/training/trace/runs_v8/E16_full.pt",
+ "onnx": {
+  "enc_v4.onnx": {
+   "bytes": 1744446,
+   "sha256": "08274e5539b784890a89880fc1f28bc5c8f49c962c017a157bf607108ad62735",
+   "params": 412608,
+   "int8_bytes": 614952,
+   "int8_sha256": "9066bfa4bd3f70646d7c1033d00b2880ef4720daac63165952acab9fd4f26f56"
+  },
+  "w_pred_v4.onnx": {
+   "bytes": 677436,
+   "sha256": "938e05b26d8b1a04bedef10dedb0aac62e997a426fb21a66d6b693053428ab26",
+   "params": 162928,
+   "int8_bytes": 216744,
+   "int8_sha256": "ef5eb72780183527294d6b5b6526d3b7700e2fa835fa8bb57dce2aa31d3be09c"
+  },
+  "s_gauge_v4.onnx": {
+   "bytes": 314899,
+   "sha256": "23f02527509f7db91fc7d05000288416b4f5e05f75b1d5f80f4c7c7222bd3ecb",
+   "params": 75526,
+   "int8_bytes": 105968,
+   "int8_sha256": "c21684a53b2d341cf50eb107d08e3df00e7bda5c465f6a27cd75781e9de08975"
+  },
+  "o_gauge_v4.onnx": {
+   "bytes": 236116,
+   "sha256": "d698dffc012542004457a8b216534f1c5a3a8294c0aca4c9601da3636044f4f5",
+   "params": 49601,
+   "int8_bytes": 139001,
+   "int8_sha256": "c1e05634faf28ae8c39cfaf4297b9930e6c2552e227292912caa2d25e401f99b"
+  }
+ },
+ "latency": {
+  "enc_v4.onnx": 1.892,
+  "w_pred_v4.onnx": 0.744,
+  "s_gauge_v4.onnx": 0.146,
+  "o_gauge_v4.onnx": 0.796
+ },
+ "runtime_params": {
+  "kappa": 0.65,
+  "shat_mode": "roll",
+  "horizon": 32,
+  "runtime_params_source": {
+   "kappa": "calibrate_delta_kappa_v4.py 独立校准流（静默率≥95% 的最小 κ）",
+   "shat_mode": "契约 §6：训练/P1b/eval/运行时必须同一协议",
+   "horizon": "离线 t/L 的 L（build_rt_v4 的 expose=t/L），非前滚步数",
+   "note": "换 champion 或 κ 变了必须同步这三项；运行时读 manifest，不读代码常量"
+  }
+ },
+ "b4_identity_maxdiff": 0.0,
+ "dynamic_n_ok": true,
+ "readout_proj": {
+  "file": "readout_proj_v5.npz",
+  "shape": [
+   16,
+   128
+  ],
+  "formula": "z_pred = z + dz + (M @ q) @ Wq_z"
+ }
+}

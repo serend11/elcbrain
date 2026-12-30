@@ -1,0 +1,50 @@
+{
+ "epoch_id": "v7b-p2swap4",
+ "ckpt": "/mnt/workspace/runs_v7b/final_v7b.pt",
+ "onnx": {
+  "enc_v4.onnx": {
+   "bytes": 1744446,
+   "sha256": "03603ed1ecc230d15f9649ba3d1068c50a808c513bbb0a6dbf3d889e5d6039a0",
+   "params": 412608,
+   "int8_bytes": 614952,
+   "int8_sha256": "df3388cfc6a03f78e76f993d373011d4b0f461d813c63d132b7b84be15d5a455"
+  },
+  "w_pred_v4.onnx": {
+   "bytes": 677436,
+   "sha256": "560c80f4bb891230db23c0e1cee7d205d2dfb0b28ceb3a933b8578af78ce5205",
+   "params": 162928,
+   "int8_bytes": 216744,
+   "int8_sha256": "02a91701777d8da8e35a17899c8f731793641eae988d71f89b4691cbdbc63a24"
+  },
+  "s_gauge_v4.onnx": {
+   "bytes": 314899,
+   "sha256": "7351e876009f16c24d734f307055683a87ab57f93bcde6b7a9b93a9d6ec2f43f",
+   "params": 75526,
+   "int8_bytes": 105968,
+   "int8_sha256": "f30251ae241c98914603430b22e42319869e3674b31a1fcfcbccba8a9ab74003"
+  },
+  "o_gauge_v4.onnx": {
+   "bytes": 236116,
+   "sha256": "816eaeb21ae7e3f23df71c02d48adf0759a1deea10d557d8152e338d902759fb",
+   "params": 49601,
+   "int8_bytes": 139001,
+   "int8_sha256": "06bba0729db1729d83cc9b7bfafaa7be1d175ab65154d0f5acba134323726386"
+  }
+ },
+ "latency": {
+  "enc_v4.onnx": 3.228,
+  "w_pred_v4.onnx": 0.716,
+  "s_gauge_v4.onnx": 0.145,
+  "o_gauge_v4.onnx": 0.602
+ },
+ "b4_identity_maxdiff": 0.0,
+ "dynamic_n_ok": true,
+ "readout_proj": {
+  "file": "readout_proj_v5.npz",
+  "shape": [
+   16,
+   128
+  ],
+  "formula": "z_pred = z + dz + (M @ q) @ Wq_z"
+ }
+}

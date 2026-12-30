@@ -1,0 +1,35 @@
+{
+  "checkpoint": {
+    "file": "<REPO>/training/trace/release_v27/trace_full_v27/runs/s100_s100/last.pt",
+    "sha256": "b65653503df6972bb67bae6b6bba32d65cf61468f57cd1b2e3c454fe48548396",
+    "bytes": 3483772,
+    "ep": -1,
+    "embedded_w": "runs/v20_s0/last.pt"
+  },
+  "onnx": {
+    "file": "trace_s.onnx",
+    "sha256": "00d2a2a7de6bf34aeb90536d9896ae2b8672f494c6b995f9c16e17fecb71448f",
+    "bytes": 646484,
+    "opset": 17,
+    "inputs": [
+      "s",
+      "m",
+      "a",
+      "avail",
+      "persp",
+      "gate",
+      "sz"
+    ],
+    "outputs": [
+      "verb",
+      "conf",
+      "eff",
+      "z",
+      "raw",
+      "arg",
+      "progress"
+    ],
+    "torch_onnx_maxdiff": 3.337860107421875e-06
+  },
+  "note": "S 自包含内嵌 W（checkpoint['w']），与 models/trace_w.onnx 版本不同"
+}

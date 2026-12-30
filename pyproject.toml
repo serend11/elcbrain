@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "elcbrain"
+version = "0.4.0"
+description = "elcbrain · 电子大脑：3 模型 + 3 内核 + 1 桥的硅基原生心智架构"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["numpy>=1.24"]
+
+[tool.setuptools]
+packages = ["core", "core.mk", "core.world"]

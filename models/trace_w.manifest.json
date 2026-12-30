@@ -1,0 +1,65 @@
+{
+  "schema": "trace_w_release/v1",
+  "created_utc": "2026-12-05T08:38:40Z",
+  "checkpoint": {
+    "file": "w.pt",
+    "path": "runs/w79/w.pt",
+    "sha256": "ab8741a0892df3b9aaeab0e7f5a4623a4805427e1f67fb0715f6bab08d469ad9",
+    "bytes": 3410291,
+    "epoch": null,
+    "arch": "W_v28_real17",
+    "data": "/root/brain_data/data_multiverse_v42",
+    "metrics": {
+      "next_top1": 0.9544,
+      "moved_acc": 0.4515,
+      "rew_mae": 0.6622,
+      "done_auc": 0.9768
+    },
+    "meta": {},
+    "missing_keys": [],
+    "unexpected_keys": [],
+    "init_seed": 0
+  },
+  "onnx": {
+    "file": "trace_w_w79.onnx",
+    "sha256": "849d59ac87186ffc76d0e49b9cbe12e79675ba143edad2c884d3705fa30549c4",
+    "bytes": 350517,
+    "opset": 17,
+    "torch": "2.10.0+rocm7.2.4.git3d3aa833",
+    "inputs": [
+      "s",
+      "m",
+      "g",
+      "gid",
+      "eff",
+      "sel",
+      "arg",
+      "avail",
+      "sz"
+    ],
+    "outputs": [
+      "type",
+      "dx",
+      "dy",
+      "attr",
+      "agate",
+      "rew",
+      "done",
+      "next",
+      "z",
+      "gate",
+      "ptr",
+      "anc",
+      "cell",
+      "cell2",
+      "spatial"
+    ]
+  },
+  "release": {
+    "git_sha": null,
+    "selection": null,
+    "hyperparams": null,
+    "w_seeds": null
+  },
+  "note": "release.* 为空说明只跑了导出、没先 ingest；此时无法回答“是同一配置吗”。"
+}

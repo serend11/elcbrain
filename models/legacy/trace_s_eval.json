@@ -1,0 +1,20 @@
+{
+  "n": 512,
+  "pos": 22,
+  "neg": 490,
+  "base_rate": 0.043,
+  "auc": 0.7089,
+  "ece": 0.0611,
+  "mean_p": 0.104,
+  "powered": true,
+  "by_action": {},
+  "skipped": 0,
+  "steps": 512,
+  "ok": true,
+  "degraded": false,
+  "threshold": {
+    "auc": 0.6,
+    "min_class": 20
+  },
+  "model": "models/trace_s.onnx"
+}

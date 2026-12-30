@@ -1,0 +1,27 @@
+[Unit]
+Description=Brain single host (P1.3: resident beats + game ticks + chat gateway, one writer)
+After=network-online.target
+Wants=network-online.target
+# 取代三个进程：mk-resident（生活拍）+ mk-game-loop.timer（3s 游戏拍）+ mk-chat（网关）。
+# 上线顺序：先 stop/disable 上面三个，再 enable 本单元——否则就是三个写者抢一个库。
+Conflicts=mk-resident.service mk-chat.service mk-game-loop.service mk-game-loop.timer
+
+[Service]
+Type=simple
+WorkingDirectory=<BRAIN_HOME>/core
+ExecStart=/usr/bin/python3.11 -m mk.runtime --db <BRAIN_HOME>/core/memory.db --tick 60 --game-every 3 --host 0.0.0.0 --port 3002
+# 4GB 生产机安全默认（P0.2）：不要 4GB 全映射，留页给 ONNX 与进程本身
+Environment=MK_MMAP_MB=256
+# 交易桥（可选）：库存在时交易器官才读得到账
+Environment=TRADING_JOURNAL_DB=/opt/trade-journal/journal.db
+Environment=CHAT_MEMORY_DB=<BRAIN_HOME>/core/memory.db
+Restart=always
+RestartSec=10
+# 熔断退出由 systemd 接管；SIGTERM 由 runtime 捕获后优雅排空（刷热态 + 关内核）
+KillSignal=SIGTERM
+TimeoutStopSec=30
+StandardOutput=append:/var/log/mk-brain.log
+StandardError=append:/var/log/mk-brain.err
+
+[Install]
+WantedBy=multi-user.target

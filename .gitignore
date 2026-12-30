@@ -1,0 +1,26 @@
+# 训练产物与运行时数据（架构之外）
+training/
+data/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.db.bak*
+*.db.snap*
+*.pt
+*.log
+*.jsonl
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+
+# 本机与工具产物
+.DS_Store
+.workbuddy/
+.cursor/
+.learnings/

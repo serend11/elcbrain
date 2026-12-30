@@ -1,0 +1,41 @@
+{
+  "doc": "trace_shadow_dungeon/v1",
+  "world": "dungeon",
+  "seed": 20261202,
+  "model_sha256": "849d59ac87186ffc76d0e49b9cbe12e79675ba143edad2c884d3705fa30549c4",
+  "n_retrieval": 1410,
+  "n_done": 1474,
+  "n_terminal": 64,
+  "n_done_pos": 64,
+  "n_skipped": 0,
+  "steps": 1474,
+  "next_top1": 0.761,
+  "next_top5": 0.9738,
+  "next_cos": 0.9712,
+  "noop_top1": 0.1319,
+  "done_ece": 0.0455,
+  "done_ece_cal": 0.0228,
+  "done_cal_shift": -0.8586,
+  "done_auc": 0.9873781028368794,
+  "done_rate": 0.0434,
+  "pos_hit": 1.0,
+  "pos_n": 1410,
+  "reward_err": 0.1276,
+  "primitives": {
+    "neural": 1400,
+    "translate": 69,
+    "toggle": 5
+  },
+  "next_lift": 0.6291,
+  "top1_above_random": true,
+  "done_ece_gate": 0.0228,
+  "ok": true,
+  "degraded": false,
+  "thresholds": {
+    "next_top1": 0.3,
+    "next_lift": 0.1,
+    "done_auc": 0.6,
+    "done_ece": 0.1,
+    "top1_random": 0.001953
+  }
+}

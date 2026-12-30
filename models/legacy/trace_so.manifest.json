@@ -1,0 +1,66 @@
+{
+ "organs": [
+  {
+   "kind": "s",
+   "onnx": "<REPO>/models/trace_s.onnx",
+   "ckpt": "<REPO>/training/trace/runs/s_v20/s_mv.pt",
+   "ckpt_sha256": "dec7977b92026b5a33e60d6d05bbd0af60261f910e243a2c518f28df39aa811a",
+   "onnx_sha256": "5c8854173a00062cd904450e4e7a4a7bdecaa1944819c2950752e787d25acfcd",
+   "w_ckpt": "<REPO>/models/trace_w.pt",
+   "w_sha256": "ab8741a0892df3b9aaeab0e7f5a4623a4805427e1f67fb0715f6bab08d469ad9",
+   "inputs": [
+    "s",
+    "m",
+    "a",
+    "avail",
+    "sz",
+    "g"
+   ],
+   "outputs": [
+    "verb_logits",
+    "conf",
+    "logit_eff",
+    "z",
+    "raw9",
+    "arg_head",
+    "progress"
+   ],
+   "opset": 17,
+   "max_abs_diff_vs_torch": {
+    "verb_logits": 7.450580596923828e-08,
+    "conf": 2.384185791015625e-07,
+    "logit_eff": 0.0,
+    "z": 4.76837158203125e-07,
+    "raw9": 1.7881393432617188e-07,
+    "arg_head": 8.940696716308594e-08,
+    "progress": 1.1920928955078125e-07
+   },
+   "worst_diff": 4.76837158203125e-07,
+   "w_missing_keys": 0,
+   "note": "S 寄生在 W 上（冻结 W，吃 w.encode 的 z）。训练时走encode(s,m,g)（不传 gid）≡ forward(gid=-1)；本图不收 gid，生产侧喂 z 必须用 gid=-1 口径。"
+  },
+  {
+   "kind": "o_play",
+   "onnx": "<REPO>/models/trace_o_play.onnx",
+   "ckpt": "<REPO>/training/trace/runs/o_play_v2/o_play.pt",
+   "ckpt_sha256": "70106da14054610c5c4a5d1c2e9d44262d6973623eb1fd19b2f9d182dc5583a1",
+   "onnx_sha256": "025bb512dfe916559eca21b9511ef47f0bbde4b37a7aa21c69c4cce1646752fa",
+   "inputs": [
+    "x",
+    "av"
+   ],
+   "outputs": [
+    "move_logits",
+    "threat"
+   ],
+   "opset": 17,
+   "max_abs_diff_vs_torch": {
+    "move_logits": 1.9073486328125e-06,
+    "threat": 0.0
+   },
+   "worst_diff": 1.9073486328125e-06,
+   "arch": "oplay_cnn_v0",
+   "note": "O 博弈是独立 CNN，不吃 W 的 z。输入 x = 3 通道 15×15（own/opp/last），av = 225 维可落点掩码。只适用于棋盘类世界（gomoku/sudoku/tictactoe）。"
+  }
+ ]
+}
